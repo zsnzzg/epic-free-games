@@ -74,6 +74,48 @@ function purchaseUrl(games) {
   );
 }
 
+
+// ---------- 游戏封面图（通知图片推送） ----------
+function pickImageFromKeyImages(keyImages) {
+  if (!Array.isArray(keyImages)) return null;
+  var prefer = ["OfferImageWide", "DieselStoreFrontWide", "OfferImageTall", "DieselGameBoxTall", "Thumbnail", "DieselGameBox"];
+  for (var i = 0; i < prefer.length; i++) {
+    for (var j = 0; j < keyImages.length; j++) {
+      if (keyImages[j] && keyImages[j].type === prefer[i] && keyImages[j].url) return keyImages[j].url;
+    }
+  }
+  for (var k = 0; k < keyImages.length; k++) {
+    if (keyImages[k] && keyImages[k].url) return keyImages[k].url;
+  }
+  return null;
+}
+
+function findImageUrl(value, depth) {
+  if (!value || depth > 6) return null;
+  if (typeof value === "string") {
+    return /^https?:\/\/.+\.(png|jpe?g|webp)(\?|$)/i.test(value) ? value : null;
+  }
+  if (typeof value !== "object") return null;
+  if (Array.isArray(value.keyImages)) {
+    var fromKey = pickImageFromKeyImages(value.keyImages);
+    if (fromKey) return fromKey;
+  }
+  var fields = ["image", "images", "media", "thumbnail", "icon", "cover", "banner", "artwork", "poster", "url"];
+  for (var i = 0; i < fields.length; i++) {
+    if (value[fields[i]] !== undefined) {
+      var found = findImageUrl(value[fields[i]], depth + 1);
+      if (found) return found;
+    }
+  }
+  var keys = Object.keys(value);
+  for (var j = 0; j < keys.length; j++) {
+    if (fields.indexOf(keys[j]) !== -1) continue;
+    var nested = findImageUrl(value[keys[j]], depth + 1);
+    if (nested) return nested;
+  }
+  return null;
+}
+
 // ---------- PC ----------
 function pcFreeGames(upcoming) {
   var query =
@@ -117,6 +159,7 @@ function pcFreeGames(upcoming) {
         namespace: el.namespace,
         offerId: el.id,
         end: end,
+        image: pickImageFromKeyImages(el.keyImages),
       });
     });
     return games;
@@ -153,6 +196,7 @@ function mobileFreeGames(platform) {
               namespace: payload.sandboxId,
               offerId: payload.offerId,
               end: parseTime(content.endDate || value.endDate),
+              image: findImageUrl(content, 0) || findImageUrl(value, 0),
             });
           }
         }
@@ -243,16 +287,19 @@ function fmtEnd(end) {
       $notification.post(
         "Epic 本周免费游戏",
         "[" + g.platform + "] " + g.title + fmtEnd(g.end),
-        "点开领取，确认总价为 0 再下单" + (errors.length ? "\n⚠️ " + errors.join("；") : ""),
-        { openUrl: single, clipboard: single },
+        "点弹窗一键领取，确认总价为 0 再下单" + (errors.length ? "\n⚠️ " + errors.join("；") : ""),
+        { openUrl: single, clipboard: single, mediaUrl: g.image || undefined },
         i * 800
       );
     });
   } else {
-    body += "\n点通知打开合并领取链接，确认总价为 0 再下单；整单失败多半某款已入库。";
-    $notification.post("Epic 本周免费游戏", "共 " + games.length + " 款，点开领取", body, {
+    body += "\n点弹窗一键领取全部，确认总价为 0 再下单；整单失败多半某款已入库。";
+    var cover = null;
+    games.forEach(function (g) { if (!cover && g.image) cover = g.image; });
+    $notification.post("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, {
       openUrl: url,
       clipboard: url,
+      mediaUrl: cover || undefined,
     });
   }
   console.log(url);
