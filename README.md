@@ -12,7 +12,17 @@ https://store.epicgames.com/purchase?offers=1-{namespace}-{offerId}
 
 ## Loon / Egern 插件（推荐）
 
-导入 `Epic免费游戏.lpx`（Egern 可直接装 Loon 插件），脚本 `epic-free-games.js` 与插件同目录。
+模块链接（Loon / Egern 导入这个）：
+
+```
+https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/Epic%E5%85%8D%E8%B4%B9%E6%B8%B8%E6%88%8F.lpx
+```
+
+脚本链接（插件内已指向这里）：
+
+```
+https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-free-games.js
+```
 
 插件参数：
 

@@ -1,6 +1,8 @@
 #!name = Epic免费游戏领取
 #!desc = 每周自动生成 PC + iOS + 安卓免费游戏合并领取链接，通知点开即领（确认总价为0再下单）。参数里可分别开关三端、改区域和提醒方式。
 #!author = 郑在镐自用
+#!homepage = https://github.com/zsnzzg/epic-free-games
+#!raw-url = https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/Epic%E5%85%8D%E8%B4%B9%E6%B8%B8%E6%88%8F.lpx
 #!tag = Epic,免费游戏,工具
 #!type = normal
 
@@ -17,5 +19,5 @@ showUpcoming = switch,false,tag=附带下周预告,desc=通知里附上PC下周�
 cronTime = input,"10 23 * * *",tag=定时检查时间,desc=cron表达式，默认每天23:10；Epic周四23:00/24:00换新
 
 [Script]
-cron {cronTime} script-path=epic-free-games.js,tag=Epic免费游戏定时,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
-generic script-path=epic-free-games.js,tag=Epic免费游戏手动,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
+cron {cronTime} script-path=https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-free-games.js,tag=Epic免费游戏定时,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
+generic script-path=https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-free-games.js,tag=Epic免费游戏手动,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
