@@ -244,7 +244,7 @@ export default async function (ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
   var manual = !ctx.cron || (ctx.script && ctx.script.name && ctx.script.name.indexOf("手动") !== -1);
-  log("开始", "脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " cron=" + (ctx.cron || "-"));
+  log("开始", "版本=" + VERSION + " 脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " cron=" + (ctx.cron || "-"));
   log("配置", "platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
     " locale=" + CONFIG.locale + " mobileCountry=" + CONFIG.mobileCountry +
     " linkMode=" + CONFIG.linkMode + " notifyOnlyNew=" + CONFIG.notifyOnlyNew +
