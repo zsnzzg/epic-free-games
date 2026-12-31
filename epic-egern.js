@@ -215,6 +215,27 @@ function fmtEnd(end) {
   return "（截止 " + (d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "）";
 }
 
+function widgetResult(title, lines, url) {
+  const children = [
+    { type: "text", text: title, font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF", maxLines: 2 },
+  ];
+  (lines || []).forEach(function (line) {
+    children.push({ type: "text", text: line, font: { size: "subheadline" }, textColor: "#FFFFFFCC", maxLines: 2 });
+  });
+  children.push({ type: "spacer" });
+  children.push({ type: "text", text: "点小组件一键领取", font: { size: "caption1", weight: "semibold" }, textColor: "#7EE787" });
+  const result = {
+    type: "widget",
+    children: children,
+    gap: 6,
+    padding: 16,
+    backgroundColor: "#1A1A2E",
+    refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
+  };
+  if (url) result.url = url;
+  return result;
+}
+
 export default async function (ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
@@ -228,7 +249,7 @@ export default async function (ctx) {
 
   if (!CONFIG.platforms.length) {
     notify("Epic 免费游戏", "三端开关都关了", "在模块参数里至少打开 PC / iOS / 安卓中的一个");
-    return;
+    return widgetResult("Epic 免费游戏", ["三端开关都关了，在模块参数里至少打开一个"], null);
   }
 
   var jobs = [];
@@ -263,7 +284,7 @@ export default async function (ctx) {
 
   if (!games.length) {
     notify("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
-    return;
+    return widgetResult("Epic 免费游戏", ["没找到可领取的"].concat(errors), null);
   }
 
   var url = purchaseUrl(games);
@@ -272,7 +293,7 @@ export default async function (ctx) {
   // 定时运行只在本期名单变化时通知，手动运行每次都通知
   if (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint) {
     console.log("本期名单未变化，跳过通知：" + url);
-    return;
+    return widgetResult("Epic 本周免费游戏", games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); }), url);
   }
   ctx.storage.set(STORE_KEY, fingerprint);
 
@@ -307,4 +328,10 @@ export default async function (ctx) {
     notify("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, attach);
   }
   console.log(url);
+  return widgetResult(
+    "Epic 本周免费游戏",
+    games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); })
+      .concat(upcoming.length ? ["下周预告：" + upcoming.map(function (g) { return g.title; }).join("、")] : []),
+    url
+  );
 }
