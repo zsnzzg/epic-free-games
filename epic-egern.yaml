@@ -1,0 +1,65 @@
+name: "Epic免费游戏领取"
+description: "每周自动生成 PC + iOS + 安卓免费游戏，推送弹窗带游戏封面图，点弹窗一键领取（确认总价为0再下单）"
+author: "郑在镐自用"
+homepage: "https://github.com/zsnzzg/epic-free-games"
+icon: "gift.fill"
+
+compat_arguments:
+  CRON_TIME: "10 23 * * *"
+
+env_schema:
+  PC:
+    name: "PC端"
+    description: "领取电脑版免费游戏"
+    default_value: "true"
+    options: ["true", "false"]
+  IOS:
+    name: "iOS端"
+    description: "领取 iPhone/iPad 版免费游戏"
+    default_value: "true"
+    options: ["true", "false"]
+  ANDROID:
+    name: "安卓端"
+    description: "领取 Android 版免费游戏"
+    default_value: "true"
+    options: ["true", "false"]
+  COUNTRY:
+    name: "PC商店区域"
+    description: "账号是哪个区选哪个"
+    default_value: "CN"
+    options: ["CN", "US", "HK", "TW", "JP", "SG", "GB", "DE"]
+  LOCALE:
+    name: "PC商店语言"
+    default_value: "zh-CN"
+    options: ["zh-CN", "en-US", "zh-Hant", "ja"]
+  MOBILE_COUNTRY:
+    name: "移动端目录区域"
+    description: "iOS商店只在欧盟等地区开放，查目录默认DE，别改CN"
+    default_value: "DE"
+    options: ["DE", "US", "JP", "BR", "CN"]
+  LINK_MODE:
+    name: "链接方式"
+    description: "combined=一页领全部，each=每款一条通知单独领"
+    default_value: "combined"
+    options: ["combined", "each"]
+  NOTIFY_ONLY_NEW:
+    name: "仅名单变化时通知"
+    description: "关闭后每次定时检查都通知"
+    default_value: "true"
+    options: ["true", "false"]
+  SHOW_UPCOMING:
+    name: "附带下周预告"
+    description: "通知里附上PC下周免费游戏名单（不能提前领）"
+    default_value: "false"
+    options: ["true", "false"]
+
+scriptings:
+  - schedule:
+      name: "Epic免费游戏定时"
+      cron: "{{{CRON_TIME}}}"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js"
+      timeout: 60
+  - generic:
+      name: "Epic免费游戏手动"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js"
+      timeout: 60
