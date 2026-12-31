@@ -1,0 +1,21 @@
+#!name = Epic免费游戏领取
+#!desc = 每周自动生成 PC + iOS + 安卓免费游戏合并领取链接，通知点开即领（确认总价为0再下单）。参数里可分别开关三端、改区域和提醒方式。
+#!author = 郑在镐自用
+#!tag = Epic,免费游戏,工具
+#!type = normal
+
+[Argument]
+pc = switch,true,tag=PC端,desc=领取电脑版免费游戏
+ios = switch,true,tag=iOS端,desc=领取 iPhone/iPad 版免费游戏
+android = switch,true,tag=安卓端,desc=领取 Android 版免费游戏
+country = select,"CN","US","HK","TW","JP","SG","GB","DE",tag=PC商店区域,desc=账号是哪个区选哪个
+locale = select,"zh-CN","en-US","zh-Hant","ja",tag=PC商店语言
+mobileCountry = select,"DE","US","JP","BR","CN",tag=移动端目录区域,desc=iOS商店只在欧盟等地区开放，查目录默认DE，别改CN
+linkMode = select,"combined","each",tag=链接方式,desc=combined=一页领全部，each=每款一条通知单独领
+notifyOnlyNew = switch,true,tag=仅名单变化时通知,desc=关闭后每次定时检查都通知
+showUpcoming = switch,false,tag=附带下周预告,desc=通知里附上PC下周免费游戏名单（不能提前领）
+cronTime = input,"10 23 * * *",tag=定时检查时间,desc=cron表达式，默认每天23:10；Epic周四23:00/24:00换新
+
+[Script]
+cron {cronTime} script-path=epic-free-games.js,tag=Epic免费游戏定时,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
+generic script-path=epic-free-games.js,tag=Epic免费游戏手动,timeout=60,enable=true,argument=[{pc},{ios},{android},{country},{locale},{mobileCountry},{linkMode},{notifyOnlyNew},{showUpcoming}]
