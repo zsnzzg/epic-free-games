@@ -57,11 +57,11 @@ scriptings:
   - schedule:
       name: "Epic免费游戏定时"
       cron: "{{{CRON_TIME}}}"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=2"
       timeout: 60
   - generic:
       name: "Epic免费游戏手动"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=2"
       timeout: 60
 
 widgets:
