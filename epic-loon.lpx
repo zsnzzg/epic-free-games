@@ -1,0 +1,26 @@
+#!name = Epic免费游戏领取
+#!desc = 每周自动生成 PC + iOS + 安卓免费游戏，iOS 推送弹窗带游戏封面图，点弹窗一键领取（确认总价为0再下单）
+#!author = 郑在镐自用
+#!homepage = https://github.com/zsnzzg/epic-free-games
+#!system = iOS,iPadOS
+#!system_version = 15
+#!loon_version = 3.5.1(983)
+#!date = 2027-01-01
+#!tag = Epic,免费游戏,工具
+#!type = normal
+
+[Argument]
+pc = switch,true,type=boolean,tag=PC端,desc=领取电脑版免费游戏
+ios = switch,true,type=boolean,tag=iOS端,desc=领取 iPhone/iPad 版免费游戏
+android = switch,true,type=boolean,tag=安卓端,desc=领取 Android 版免费游戏
+country = select,"CN","US","HK","TW","JP","SG","GB","DE",type=string,tag=PC商店区域,desc=账号是哪个区选哪个
+locale = select,"zh-CN","en-US","zh-Hant","ja",type=string,tag=PC商店语言
+mobileCountry = select,"DE","US","JP","BR","CN",type=string,tag=移动端目录区域,desc=iOS商店只在欧盟等地区开放，查目录默认DE，别改CN
+linkMode = select,"combined","each",type=string,tag=链接方式,desc=combined=一页领全部，each=每款一条通知单独领
+notifyOnlyNew = switch,true,type=boolean,tag=仅名单变化时通知,desc=关闭后每次定时检查都通知
+showUpcoming = switch,false,type=boolean,tag=附带下周预告,desc=通知里附上PC下周免费游戏名单（不能提前领）
+cronTime = input,"10 23 * * *",type=string,tag=定时检查时间,desc=cron表达式，默认每天23:10
+
+[Script]
+cron ${cronTime} then script("https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-loon.js", {${pc}, ${ios}, ${android}, ${country}, ${locale}, ${mobileCountry}, ${linkMode}, ${notifyOnlyNew}, ${showUpcoming}}) with enable=true, timeout=60, tag="Epic免费游戏定时"
+generic then script("https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-loon.js", {${pc}, ${ios}, ${android}, ${country}, ${locale}, ${mobileCountry}, ${linkMode}, ${notifyOnlyNew}, ${showUpcoming}}) with enable=true, timeout=60, tag="Epic免费游戏手动"
