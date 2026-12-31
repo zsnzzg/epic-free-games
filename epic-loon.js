@@ -224,6 +224,22 @@ function mobileFreeGames(platform) {
   });
 }
 
+
+function notify(title, subtitle, body, attach) {
+  attach = attach || {};
+  // Egern 原生通知：attachment.url 自动下载为图片附件，action 点开链接
+  try {
+    if (typeof ctx !== "undefined" && ctx && typeof ctx.notify === "function") {
+      var opts = { title: title, subtitle: subtitle, body: body, sound: true };
+      if (attach.mediaUrl) opts.attachment = { url: attach.mediaUrl };
+      if (attach.openUrl) opts.action = { type: "openUrl", url: attach.openUrl };
+      ctx.notify(opts);
+      return;
+    }
+  } catch (e) { console.log("ctx.notify 失败，改用 $notification: " + e); }
+  $notification.post(title, subtitle, body, attach);
+}
+
 function fmtEnd(end) {
   if (!end) return "";
   var d = new Date(end);
@@ -241,7 +257,7 @@ function fmtEnd(end) {
   var errors = [];
 
   if (!CONFIG.platforms.length) {
-    $notification.post("Epic 免费游戏", "三端开关都关了", "在插件参数里至少打开 PC / iOS / 安卓中的一个");
+    notify("Epic 免费游戏", "三端开关都关了", "在插件参数里至少打开 PC / iOS / 安卓中的一个");
     $done();
     return;
   }
@@ -277,7 +293,7 @@ function fmtEnd(end) {
   games.sort(function (a, b) { return order[a.platform] - order[b.platform]; });
 
   if (!games.length) {
-    $notification.post("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
+    notify("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
     $done();
     return;
   }
@@ -307,7 +323,7 @@ function fmtEnd(end) {
       var attach = { openUrl: single, clipboard: single };
       if (g.image) attach.mediaUrl = g.image;
       console.log("发通知 [" + g.platform + "] " + g.title + " image=" + (g.image || "无"));
-      $notification.post(
+      notify(
         "Epic 本周免费游戏",
         "[" + g.platform + "] " + g.title + fmtEnd(g.end),
         "点弹窗一键领取，确认总价为 0 再下单" + (errors.length ? "\n⚠️ " + errors.join("；") : ""),
@@ -321,11 +337,11 @@ function fmtEnd(end) {
     var attach = { openUrl: url, clipboard: url };
     if (cover) attach.mediaUrl = cover;
     console.log("发通知 合并 " + games.length + " 款 image=" + (cover || "无"));
-    $notification.post("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, attach);
+    notify("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, attach);
   }
   console.log(url);
   $done();
 })().catch(function (err) {
-  $notification.post("Epic 免费游戏", "脚本出错", String(err && err.message || err));
+  notify("Epic 免费游戏", "脚本出错", String(err && err.message || err));
   $done();
 });
