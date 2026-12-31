@@ -208,6 +208,10 @@ function notify(title, subtitle, body, attach) {
   CTX.notify(opts);
 }
 
+function log(step, detail) {
+  console.log("[Epic][" + step + "]" + (detail ? " " + detail : ""));
+}
+
 function fmtEnd(end) {
   if (!end) return "";
   var d = new Date(end);
@@ -240,9 +244,12 @@ export default async function (ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
   var manual = !ctx.cron || (ctx.script && ctx.script.name && ctx.script.name.indexOf("手动") !== -1);
-  console.log("Epic配置 platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
+  log("开始", "脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " cron=" + (ctx.cron || "-"));
+  log("配置", "platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
+    " locale=" + CONFIG.locale + " mobileCountry=" + CONFIG.mobileCountry +
     " linkMode=" + CONFIG.linkMode + " notifyOnlyNew=" + CONFIG.notifyOnlyNew +
-    " showUpcoming=" + CONFIG.showUpcoming + " manual=" + manual);
+    " showUpcoming=" + CONFIG.showUpcoming);
+  log("env", JSON.stringify(ctx.env || {}));
   var games = [];
   var upcoming = [];
   var errors = [];
@@ -254,21 +261,34 @@ export default async function (ctx) {
 
   var jobs = [];
   if (CONFIG.platforms.indexOf("pc") !== -1) {
-    jobs.push(pcFreeGames().then(function (g) { games = games.concat(g); })
-      .catch(function (e) { errors.push("PC：" + e.message); }));
+    log("请求", "PC freeGamesPromotions country=" + CONFIG.country);
+    jobs.push(pcFreeGames().then(function (g) {
+        log("结果", "PC " + g.length + " 款：" + g.map(function (x) { return x.title; }).join("、"));
+        games = games.concat(g);
+      })
+      .catch(function (e) { log("失败", "PC：" + e.message); errors.push("PC：" + e.message); }));
   }
   ["ios", "android"].forEach(function (platform) {
     if (CONFIG.platforms.indexOf(platform) === -1) return;
-    jobs.push(mobileFreeGames(platform).then(function (g) { games = games.concat(g); })
+    log("请求", platform + " discover country=" + CONFIG.mobileCountry);
+    jobs.push(mobileFreeGames(platform).then(function (g) {
+        log("结果", platform + " " + g.length + " 款：" + g.map(function (x) { return x.title; }).join("、"));
+        games = games.concat(g);
+      })
       .catch(function (e) {
+        log("失败", platform + "：" + e.message);
         errors.push((platform === "ios" ? "iOS" : "安卓") + "：" + e.message + "（接口可能被 Cloudflare 拦）");
       }));
   });
   if (CONFIG.showUpcoming && CONFIG.platforms.indexOf("pc") !== -1) {
-    jobs.push(pcFreeGames(true).then(function (g) { upcoming = g; })
-      .catch(function () { /* 预告拿不到不影响领取 */ }));
+    jobs.push(pcFreeGames(true).then(function (g) {
+        upcoming = g;
+        log("预告", g.length + " 款：" + g.map(function (x) { return x.title; }).join("、"));
+      })
+      .catch(function (e) { log("预告失败", e.message); }));
   }
   await Promise.all(jobs);
+  log("汇总", "去重前 " + games.length + " 款，错误 " + errors.length + " 条" + (errors.length ? "：" + errors.join("；") : ""));
 
   // 去重
   var seen = {};
@@ -281,6 +301,10 @@ export default async function (ctx) {
 
   var order = { PC: 0, iOS: 1, Android: 2 };
   games.sort(function (a, b) { return order[a.platform] - order[b.platform]; });
+  games.forEach(function (g) {
+    log("游戏", "[" + g.platform + "] " + g.title + fmtEnd(g.end) +
+      " ns=" + g.namespace + " offer=" + g.offerId + " image=" + (g.image || "无"));
+  });
 
   if (!games.length) {
     notify("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
@@ -292,7 +316,8 @@ export default async function (ctx) {
 
   // 定时运行只在本期名单变化时通知，手动运行每次都通知
   if (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint) {
-    console.log("本期名单未变化，跳过通知：" + url);
+    log("跳过", "本期名单未变化（notifyOnlyNew 开、定时运行），不发通知");
+    log("链接", url);
     return widgetResult("Epic 本周免费游戏", games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); }), url);
   }
   ctx.storage.set(STORE_KEY, fingerprint);
@@ -310,7 +335,7 @@ export default async function (ctx) {
       var single = purchaseUrl([g]);
       var attach = { openUrl: single, clipboard: single };
       if (g.image) attach.mediaUrl = g.image;
-      console.log("发通知 [" + g.platform + "] " + g.title + " image=" + (g.image || "无"));
+      log("通知", "[" + g.platform + "] " + g.title + " image=" + (g.image || "无") + " url=" + single);
       notify(
         "Epic 本周免费游戏",
         "[" + g.platform + "] " + g.title + fmtEnd(g.end),
@@ -324,10 +349,11 @@ export default async function (ctx) {
     games.forEach(function (g) { if (!cover && g.image) cover = g.image; });
     var attach = { openUrl: url, clipboard: url };
     if (cover) attach.mediaUrl = cover;
-    console.log("发通知 合并 " + games.length + " 款 image=" + (cover || "无"));
+    log("通知", "合并 " + games.length + " 款 image=" + (cover || "无") + " url=" + url);
     notify("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, attach);
   }
-  console.log(url);
+  log("链接", url);
+  log("完成", "通知已发，小组件已返回");
   return widgetResult(
     "Epic 本周免费游戏",
     games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); })
