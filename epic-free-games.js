@@ -302,25 +302,26 @@ function fmtEnd(end) {
   if (errors.length) body += "\n⚠️ " + errors.join("；");
 
   if (CONFIG.linkMode === "each") {
-    games.forEach(function (g, i) {
+    games.forEach(function (g) {
       var single = purchaseUrl([g]);
+      var attach = { openUrl: single, clipboard: single };
+      if (g.image) attach.mediaUrl = g.image;
+      console.log("发通知 [" + g.platform + "] " + g.title + " image=" + (g.image || "无"));
       $notification.post(
         "Epic 本周免费游戏",
         "[" + g.platform + "] " + g.title + fmtEnd(g.end),
         "点弹窗一键领取，确认总价为 0 再下单" + (errors.length ? "\n⚠️ " + errors.join("；") : ""),
-        { openUrl: single, clipboard: single, mediaUrl: g.image || undefined },
-        i * 800
+        attach
       );
     });
   } else {
     body += "\n点弹窗一键领取全部，确认总价为 0 再下单；整单失败多半某款已入库。";
     var cover = null;
     games.forEach(function (g) { if (!cover && g.image) cover = g.image; });
-    $notification.post("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, {
-      openUrl: url,
-      clipboard: url,
-      mediaUrl: cover || undefined,
-    });
+    var attach = { openUrl: url, clipboard: url };
+    if (cover) attach.mediaUrl = cover;
+    console.log("发通知 合并 " + games.length + " 款 image=" + (cover || "无"));
+    $notification.post("Epic 本周免费游戏", "共 " + games.length + " 款，点弹窗一键领取", body, attach);
   }
   console.log(url);
   $done();
