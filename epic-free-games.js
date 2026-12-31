@@ -4,7 +4,24 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：优先读插件参数 $argument，没传时用默认值 =====
-var ARG = (typeof $argument !== "undefined" && $argument && typeof $argument === "object") ? $argument : {};
+var ARG = {};
+(function () {
+  var raw = typeof $argument !== "undefined" ? $argument : null;
+  if (raw && typeof raw === "object") ARG = raw;
+  else if (typeof raw === "string" && raw) {
+    try { ARG = JSON.parse(raw); } catch (e) {
+      raw.split("&").forEach(function (pair) {
+        var i = pair.indexOf("=");
+        if (i > 0) ARG[decodeURIComponent(pair.slice(0, i))] = decodeURIComponent(pair.slice(i + 1));
+      });
+    }
+  }
+  // Egern 把插件参数转成环境变量时从 ctx.env 兜底读取
+  try {
+    var env = (typeof ctx !== "undefined" && ctx && ctx.env) || {};
+    Object.keys(env).forEach(function (k) { if (ARG[k] === undefined) ARG[k] = env[k]; });
+  } catch (e) {}
+})();
 function argBool(value, fallback) {
   if (value === undefined || value === null || value === "") return fallback;
   return value === true || value === "true" || value === 1 || value === "1";
@@ -32,7 +49,7 @@ var PC_HOSTS = [
   "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions",
 ];
 var MOBILE_API = "https://egs-platform-service.store.epicgames.com/api/v2/public/discover/home";
-var STORE_KEY = "epic_free_games_last_offers";
+var STORE_KEY = "epic_free_games_last_offers_v2";
 
 function getJSON(url) {
   return new Promise(function (resolve, reject) {
@@ -215,7 +232,10 @@ function fmtEnd(end) {
 }
 
 (async function () {
-  var manual = ($script && $script.name && $script.name.indexOf("手动") !== -1) || false;
+  var manual = !!($script && (($script.name && $script.name.indexOf("手动") !== -1) || $script.type === "generic"));
+  console.log("Epic配置 platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
+    " linkMode=" + CONFIG.linkMode + " notifyOnlyNew=" + CONFIG.notifyOnlyNew +
+    " showUpcoming=" + CONFIG.showUpcoming + " manual=" + manual);
   var games = [];
   var upcoming = [];
   var errors = [];
@@ -263,7 +283,7 @@ function fmtEnd(end) {
   }
 
   var url = purchaseUrl(games);
-  var fingerprint = CONFIG.platforms.join(",") + "#" + games.map(function (g) { return g.namespace + ":" + g.offerId; }).sort().join("|");
+  var fingerprint = [CONFIG.platforms.join(","), CONFIG.country, CONFIG.linkMode, CONFIG.showUpcoming].join("|") + "#" + games.map(function (g) { return g.namespace + ":" + g.offerId; }).sort().join("|");
 
   // 定时运行只在本期名单变化时通知，手动运行每次都通知
   if (!manual && CONFIG.notifyOnlyNew && $persistentStore.read(STORE_KEY) === fingerprint) {
