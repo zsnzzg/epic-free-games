@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v5";
+const VERSION = "v6";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -417,7 +417,9 @@ export default async function (ctx) {
   if (errors.length) body += "\n⚠️ " + errors.join("；");
 
   if (CONFIG.linkMode === "each") {
-    games.forEach(function (g) {
+    // PC 每款一条；iOS + 安卓合并成一条链接一个弹窗
+    var mobileGames = games.filter(function (g) { return g.platform !== "PC"; });
+    games.filter(function (g) { return g.platform === "PC"; }).forEach(function (g) {
       var single = purchaseUrl([g]);
       var attach = { openUrl: single, clipboard: single };
       if (g.image) attach.mediaUrl = g.image;
@@ -429,6 +431,22 @@ export default async function (ctx) {
         attach
       );
     });
+    if (mobileGames.length) {
+      var mobileUrl = purchaseUrl(mobileGames);
+      var mobileCover = null;
+      mobileGames.forEach(function (g) { if (!mobileCover && g.image) mobileCover = g.image; });
+      var mobileAttach = { openUrl: mobileUrl, clipboard: mobileUrl };
+      if (mobileCover) mobileAttach.mediaUrl = mobileCover;
+      log("通知", "移动端合并 " + mobileGames.length + " 款 image=" + (mobileCover || "无") + " url=" + mobileUrl);
+      notify(
+        "Epic 本周免费游戏",
+        "iOS+安卓共 " + mobileGames.length + " 款，点弹窗一键领取",
+        mobileGames.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); }).join("\n") +
+          "\n确认总价为 0 再下单；整单失败多半某款已入库。" +
+          (errors.length ? "\n⚠️ " + errors.join("；") : ""),
+        mobileAttach
+      );
+    }
   } else {
     body += "\n点弹窗一键领取全部，确认总价为 0 再下单；整单失败多半某款已入库。";
     var cover = null;

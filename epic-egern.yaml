@@ -1,5 +1,5 @@
-name: "Epic免费游戏领取 v5"
-description: "v5：PC+iOS+安卓免费游戏，带图通知一键领取，含小组件与分步日志"
+name: "Epic免费游戏领取 v6"
+description: "v6：PC+iOS+安卓免费游戏，带图通知一键领取，含小组件与分步日志"
 author: "郑在镐自用"
 homepage: "https://github.com/zsnzzg/epic-free-games"
 icon: "gift.fill"
@@ -39,7 +39,7 @@ env_schema:
     options: ["DE", "US", "JP", "BR", "CN"]
   LINK_MODE:
     name: "链接方式"
-    description: "combined 一条链接领全部，each 每款一条"
+    description: "combined 一条链接领全部，each PC每款一条、iOS+安卓合并一条"
     default_value: "combined"
     options: ["combined", "each"]
   NOTIFY_ONLY_NEW:
@@ -57,11 +57,11 @@ scriptings:
   - schedule:
       name: "Epic免费游戏定时"
       cron: "{{{CRON_TIME}}}"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=5"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=6"
       timeout: 60
   - generic:
       name: "Epic免费游戏手动"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=5"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=6"
       timeout: 60
 
 widgets:
