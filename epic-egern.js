@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v30";
+const VERSION = "v31";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -42,7 +42,7 @@ var STORE_KEY = "epic_free_games_last_offers_v2";
 
 async function getJSON(url) {
   const resp = await CTX.http.get(url, {
-    timeout: 20000,
+    timeout: 8000,
     headers: {
       Accept: "application/json",
       "User-Agent":
@@ -139,6 +139,7 @@ async function resolveBaseOffer(game, el) {
   var mystery = el.offerType === "OTHERS" || cats.indexOf("freegames/vaulted") !== -1 ||
     (el.urlSlug && el.urlSlug.indexOf("mysterygame") !== -1);
   if (!el.productSlug) return game;
+  if (CTX && CTX.widgetFamily && !mystery) return game;
   var slug = String(el.productSlug).replace(/^\//, "").split("/")[0];
   try {
     var data = await getJSON("https://store-content-ipv4.ak.epicgames.com/api/" +
@@ -296,7 +297,7 @@ async function fetchImageDataURI(url) {
   if (!url) return null;
   try {
     const small = url + (url.indexOf("?") === -1 ? "?" : "&") + "w=256&quality=medium&resize=1";
-    const resp = await CTX.http.get(small, { timeout: 20000 });
+    const resp = await CTX.http.get(small, { timeout: 8000 });
     if (!resp || resp.status < 200 || resp.status >= 300) throw new Error("HTTP " + (resp && resp.status));
     const buffer = await resp.arrayBuffer();
     log("小组件图", Math.round(buffer.byteLength / 1024) + "KB " + url);
@@ -396,7 +397,7 @@ async function main(ctx) {
       })
       .catch(function (e) { log("失败", "PC：" + e.message); errors.push("PC：" + e.message); }));
   }
-  ["ios", "android"].forEach(function (platform) {
+  (ctx.widgetFamily ? [] : ["ios", "android"]).forEach(function (platform) {
     if (CONFIG.platforms.indexOf(platform) === -1) return;
     log("请求", platform + " discover country=" + CONFIG.mobileCountry);
     jobs.push(mobileFreeGames(platform).then(function (g) {
