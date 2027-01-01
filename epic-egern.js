@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v24";
+const VERSION = "v25";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -320,14 +320,15 @@ async function gamesWidget(games, url, upcoming) {
     const img = await fetchImageDataURI(g.image);
     const row = {
       type: "stack", direction: "row", alignItems: "center", gap: 10,
+      padding: [8, 10, 8, 10], borderRadius: 16, backgroundColor: "#FFFFFF2E", borderWidth: 1, borderColor: "#FFFFFF59",
       url: purchaseUrl([g]),
       children: [],
     };
-    if (img) row.children.push({ type: "image", src: img, width: 72, height: 40, resizeMode: "cover", borderRadius: 10 });
+    if (img) row.children.push({ type: "image", url: purchaseUrl([g]), src: img, width: 72, height: 40, resizeMode: "cover", borderRadius: 10 });
     row.children.push({
       type: "stack", direction: "column", alignItems: "start", gap: 2,
       children: [
-        { type: "text", text: g.title, font: { size: "subheadline", weight: "semibold" }, textColor: "#FFFFFF", maxLines: 1 },
+        { type: "text", url: purchaseUrl([g]), text: g.title, font: { size: "subheadline", weight: "semibold" }, textColor: "#FFFFFF", maxLines: 1 },
         { type: "text", text: lockTag(g) + "[" + g.platform + "]" + fmtEnd(g.end) + " · 点图领取", font: { size: "caption1" }, textColor: "#7EE787", maxLines: 1 },
       ],
     });
