@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v28";
+const VERSION = "v29";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -318,7 +318,8 @@ async function gamesWidget(games, url, upcoming) {
     ]},
   ];
   for (const g of games.slice(0, 3)) {
-    const img = await fetchImageDataURI(g.image);
+    let img = g.imgData || null;
+    if (!img) { img = await fetchImageDataURI(g.image); if (img) g.imgData = img; }
     const row = {
       type: "stack", direction: "row", alignItems: "center", gap: 10,
       padding: [8, 10, 8, 10], borderRadius: 16, backgroundColor: "#FFFFFF2E", borderWidth: 1, borderColor: "#FFFFFF59",
@@ -438,7 +439,7 @@ export default async function (ctx) {
     return widgetResult("Epic 免费游戏", ["没找到可领取的"].concat(errors), null);
   }
 
-  try { ctx.storage.set("epic_widget_cache", JSON.stringify(games.slice(0,3))); } catch(e) {}
+  
   var url = purchaseUrl(games);
   var fingerprint = [CONFIG.platforms.join(","), CONFIG.country, CONFIG.linkMode, CONFIG.showUpcoming].join("|") + "#" + games.map(function (g) { return g.namespace + ":" + g.offerId; }).sort().join("|");
 
@@ -446,7 +447,7 @@ export default async function (ctx) {
   if (isWidget || (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint)) {
     log("跳过", isWidget ? "小组件运行不通知" : "本期名单未变化（notifyOnlyNew 开、定时运行），不发通知");
     log("链接", url);
-    return await gamesWidget(games, url, upcoming);
+    var _w = await gamesWidget(games, url, upcoming); try { ctx.storage.set("epic_widget_cache", JSON.stringify(games.slice(0,3))); } catch(e) {} return _w;
   }
   ctx.storage.set(STORE_KEY, fingerprint);
 
@@ -500,5 +501,5 @@ export default async function (ctx) {
   }
   log("链接", url);
   log("完成", "通知已发，小组件已返回");
-  return await gamesWidget(games, url, upcoming);
+  var _w = await gamesWidget(games, url, upcoming); try { ctx.storage.set("epic_widget_cache", JSON.stringify(games.slice(0,3))); } catch(e) {} return _w;
 }
