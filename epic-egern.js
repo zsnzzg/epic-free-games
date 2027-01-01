@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v25";
+const VERSION = "v26";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -295,7 +295,8 @@ function toBase64(buffer) {
 async function fetchImageDataURI(url) {
   if (!url) return null;
   try {
-    const resp = await CTX.http.get(url, { timeout: 20000 });
+    const small = url + (url.indexOf("?") === -1 ? "?" : "&") + "w=256&quality=medium&resize=1";
+    const resp = await CTX.http.get(small, { timeout: 20000 });
     if (!resp || resp.status < 200 || resp.status >= 300) throw new Error("HTTP " + (resp && resp.status));
     const buffer = await resp.arrayBuffer();
     log("小组件图", Math.round(buffer.byteLength / 1024) + "KB " + url);
