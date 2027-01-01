@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v9";
+const VERSION = "v10";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -112,29 +112,60 @@ function findImageUrl(value, depth) {
 
 
 // 神秘游戏占位 offer（offerType=OTHERS / vaulted）结账页没封面，
-// 用 productSlug 查产品页，换成本体 offer（pages[0].offer）。
+// 用 productSlug 查产品页，换成本体 offer（pages[0].offer）；
+// 同时读 offer.regionRestrictions 判断是否锁区（免费接口本身没有锁区字段）。
+function regionLocked(restrictions, country) {
+  if (!restrictions || typeof restrictions !== "object") return false;
+  var lists = { blacklist: [], whitelist: [] };
+  (function walk(v, key) {
+    if (Array.isArray(v)) {
+      v.forEach(function (item) {
+        if (typeof item === "string" && /^[A-Z]{2}$/.test(item)) {
+          if (/black|block|deny|exclud/i.test(key)) lists.blacklist.push(item);
+          else if (/white|allow|includ/i.test(key)) lists.whitelist.push(item);
+        } else walk(item, key);
+      });
+    } else if (v && typeof v === "object") {
+      Object.keys(v).forEach(function (k) { walk(v[k], k); });
+    }
+  })(restrictions, "");
+  if (lists.blacklist.indexOf(country) !== -1) return true;
+  if (lists.whitelist.length && lists.whitelist.indexOf(country) === -1) return true;
+  return false;
+}
+
 async function resolveBaseOffer(game, el) {
   var cats = (el.categories || []).map(function (c) { return c.path; });
   var mystery = el.offerType === "OTHERS" || cats.indexOf("freegames/vaulted") !== -1 ||
     (el.urlSlug && el.urlSlug.indexOf("mysterygame") !== -1);
-  if (!mystery || !el.productSlug) return game;
+  if (!el.productSlug) return game;
   var slug = String(el.productSlug).replace(/^\//, "").split("/")[0];
   try {
     var data = await getJSON("https://store-content-ipv4.ak.epicgames.com/api/" +
       encodeURIComponent(CONFIG.locale) + "/content/products/" + encodeURIComponent(slug));
     var page = (data.pages || []).filter(function (pg) { return pg.type === "productHome"; })[0] || (data.pages || [])[0];
     var offer = page && page.offer;
-    if (offer && offer.namespace && offer.id && offer.hasOffer !== false) {
+    if (mystery && offer && offer.namespace && offer.id && offer.hasOffer !== false) {
       log("换本体", game.title + " " + game.namespace + "-" + game.offerId + " -> " + offer.namespace + "-" + offer.id);
       game.namespace = offer.namespace;
       game.offerId = offer.id;
-    } else {
+    } else if (mystery) {
       log("换本体", game.title + " 产品页没找到本体 offer，保留原链接");
     }
+    if (offer && regionLocked(offer.regionRestrictions, CONFIG.country)) {
+      game.regionLocked = true;
+      log("锁区", game.title + " 对账号区 " + CONFIG.country + " 锁区");
+    }
   } catch (e) {
-    log("换本体失败", game.title + "：" + e.message + "，保留原链接");
+    log(mystery ? "换本体失败" : "锁区检查失败", game.title + "：" + e.message + "，保留原链接");
   }
   return game;
+}
+
+function lockTag(g) {
+  if (g.regionLocked) return "🔒锁区 ";
+  if (g.platform !== "PC" && CONFIG.mobileCountry !== CONFIG.country) return "⚠️目录区" + CONFIG.mobileCountry + "≠账号区" + CONFIG.country + "可能锁区 ";
+  return "";
 }
 
 // ---------- PC ----------
@@ -293,7 +324,7 @@ async function gamesWidget(games, url, upcoming) {
       type: "stack", direction: "column", alignItems: "start", gap: 2,
       children: [
         { type: "text", text: g.title, font: { size: "subheadline", weight: "semibold" }, textColor: "#FFFFFF", maxLines: 1 },
-        { type: "text", text: "[" + g.platform + "]" + fmtEnd(g.end) + " · 点图领取", font: { size: "caption1" }, textColor: "#7EE787", maxLines: 1 },
+        { type: "text", text: lockTag(g) + "[" + g.platform + "]" + fmtEnd(g.end) + " · 点图领取", font: { size: "caption1" }, textColor: "#7EE787", maxLines: 1 },
       ],
     });
     children.push(row);
@@ -389,7 +420,7 @@ export default async function (ctx) {
   var order = { PC: 0, iOS: 1, Android: 2 };
   games.sort(function (a, b) { return order[a.platform] - order[b.platform]; });
   games.forEach(function (g) {
-    log("游戏", "[" + g.platform + "] " + g.title + fmtEnd(g.end) +
+    log("游戏", lockTag(g) + "[" + g.platform + "] " + g.title + fmtEnd(g.end) +
       " ns=" + g.namespace + " offer=" + g.offerId + " image=" + (g.image || "无"));
   });
 
@@ -410,7 +441,7 @@ export default async function (ctx) {
   ctx.storage.set(STORE_KEY, fingerprint);
 
   var body = games
-    .map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); })
+    .map(function (g) { return lockTag(g) + "[" + g.platform + "] " + g.title + fmtEnd(g.end); })
     .join("\n");
   if (upcoming.length) {
     body += "\n下周预告（PC）：" + upcoming.map(function (g) { return g.title; }).join("、");
@@ -427,7 +458,7 @@ export default async function (ctx) {
       log("通知", "[" + g.platform + "] " + g.title + " image=" + (g.image || "无") + " url=" + single);
       notify(
         "Epic 本周免费游戏",
-        "[" + g.platform + "] " + g.title + fmtEnd(g.end),
+        lockTag(g) + "[" + g.platform + "] " + g.title + fmtEnd(g.end),
         "点弹窗一键领取，确认总价为 0 再下单" + (errors.length ? "\n⚠️ " + errors.join("；") : ""),
         attach
       );
@@ -442,7 +473,7 @@ export default async function (ctx) {
       notify(
         "Epic 本周免费游戏",
         "iOS+安卓共 " + mobileGames.length + " 款，点弹窗一键领取",
-        mobileGames.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); }).join("\n") +
+        mobileGames.map(function (g) { return lockTag(g) + "[" + g.platform + "] " + g.title + fmtEnd(g.end); }).join("\n") +
           "\n确认总价为 0 再下单；整单失败多半某款已入库。" +
           (errors.length ? "\n⚠️ " + errors.join("；") : ""),
         mobileAttach
