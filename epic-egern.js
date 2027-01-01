@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v29";
+const VERSION = "v30";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -365,7 +365,7 @@ function widgetResult(title, lines, url) {
   return result;
 }
 
-export default async function (ctx) {
+async function main(ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
   var isWidget = !!ctx.widgetFamily || (ctx.script && ctx.script.name && ctx.script.name.indexOf("小组件") !== -1);
@@ -502,4 +502,14 @@ export default async function (ctx) {
   log("链接", url);
   log("完成", "通知已发，小组件已返回");
   var _w = await gamesWidget(games, url, upcoming); try { ctx.storage.set("epic_widget_cache", JSON.stringify(games.slice(0,3))); } catch(e) {} return _w;
+}
+
+export default async function (ctx) {
+  try { return await main(ctx); }
+  catch (e) {
+    return { type: "widget", backgroundColor: "#1A1A2E", padding: 16, gap: 8, children: [
+      { type: "text", text: "Epic 免费游戏 " + VERSION, font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF" },
+      { type: "text", text: "加载失败：" + (e && e.message || e), font: { size: "caption1" }, textColor: "#FFFFFFAA", maxLines: 3 }
+    ]};
+  }
 }
