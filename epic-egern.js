@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v19";
+const VERSION = "v20";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -335,7 +335,7 @@ async function gamesWidget(games, url, upcoming) {
   }
   const result = {
     type: "widget", children: children, gap: 8, padding: 14,
-    backgroundGradient: { type: "linear", colors: ["#3A3A5E", "#1A1A2E", "#0F3460"], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } },
+    backgroundColor: "#1A1A2E", endPoint: { x: 1, y: 1 } },
     refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
   };
   if (url) result.url = url;
@@ -351,7 +351,7 @@ function widgetResult(title, lines, url) {
   });
   const result = {
     type: "widget", children: children, gap: 6, padding: 16,
-    backgroundGradient: { type: "linear", colors: ["#3A3A5E", "#1A1A2E", "#0F3460"], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } },
+    backgroundColor: "#1A1A2E", endPoint: { x: 1, y: 1 } },
     refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
   };
   if (url) result.url = url;
