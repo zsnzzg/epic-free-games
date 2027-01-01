@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v4";
+const VERSION = "v5";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -109,6 +109,33 @@ function findImageUrl(value, depth) {
   return null;
 }
 
+
+// 神秘游戏占位 offer（offerType=OTHERS / vaulted）结账页没封面，
+// 用 productSlug 查产品页，换成本体 offer（pages[0].offer）。
+async function resolveBaseOffer(game, el) {
+  var cats = (el.categories || []).map(function (c) { return c.path; });
+  var mystery = el.offerType === "OTHERS" || cats.indexOf("freegames/vaulted") !== -1 ||
+    (el.urlSlug && el.urlSlug.indexOf("mysterygame") !== -1);
+  if (!mystery || !el.productSlug) return game;
+  var slug = String(el.productSlug).replace(/^\//, "").split("/")[0];
+  try {
+    var data = await getJSON("https://store-content-ipv4.ak.epicgames.com/api/" +
+      encodeURIComponent(CONFIG.locale) + "/content/products/" + encodeURIComponent(slug));
+    var page = (data.pages || []).filter(function (pg) { return pg.type === "productHome"; })[0] || (data.pages || [])[0];
+    var offer = page && page.offer;
+    if (offer && offer.namespace && offer.id && offer.hasOffer !== false) {
+      log("换本体", game.title + " " + game.namespace + "-" + game.offerId + " -> " + offer.namespace + "-" + offer.id);
+      game.namespace = offer.namespace;
+      game.offerId = offer.id;
+    } else {
+      log("换本体", game.title + " 产品页没找到本体 offer，保留原链接");
+    }
+  } catch (e) {
+    log("换本体失败", game.title + "：" + e.message + "，保留原链接");
+  }
+  return game;
+}
+
 // ---------- PC ----------
 function pcFreeGames(upcoming) {
   var query =
@@ -147,15 +174,18 @@ function pcFreeGames(upcoming) {
       if (!upcoming && price && price.discountPrice !== 0 && price.discountPrice != null) return;
       if (!el.namespace || !el.id) return;
       games.push({
-        platform: "PC",
-        title: el.title || el.id,
-        namespace: el.namespace,
-        offerId: el.id,
-        end: end,
-        image: pickImageFromKeyImages(el.keyImages),
+        game: {
+          platform: "PC",
+          title: el.title || el.id,
+          namespace: el.namespace,
+          offerId: el.id,
+          end: end,
+          image: pickImageFromKeyImages(el.keyImages),
+        },
+        el: el,
       });
     });
-    return games;
+    return Promise.all(games.map(function (item) { return resolveBaseOffer(item.game, item.el); }));
   });
 }
 
