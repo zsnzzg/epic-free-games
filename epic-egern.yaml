@@ -1,4 +1,4 @@
-name: "Epic免费游戏领取 v15"
+name: "Epic免费游戏领取 v16"
 description: "v15：PC+iOS+安卓免费游戏，带图通知一键领取，含小组件与分步日志"
 author: "𝕏郑在镐 · https://x.com/zzgsi"
 homepage: "https://t.me/zzg_tg"
@@ -52,11 +52,11 @@ scriptings:
   - schedule:
       name: "Epic免费游戏定时"
       cron: "{{{CRON_TIME}}}"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=15"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=16"
       timeout: 60
   - generic:
       name: "Epic免费游戏小组件"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=15"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=16"
       timeout: 60
 
 widgets:

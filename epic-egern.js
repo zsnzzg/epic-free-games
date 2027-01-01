@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v15";
+const VERSION = "v16";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -361,8 +361,9 @@ function widgetResult(title, lines, url) {
 export default async function (ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
-  var manual = !ctx.cron || (ctx.script && ctx.script.name && (ctx.script.name.indexOf("手动") !== -1 || ctx.script.name.indexOf("小组件") !== -1));
-  log("开始", "版本=" + VERSION + " 脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " cron=" + (ctx.cron || "-"));
+  var isWidget = !!ctx.widgetFamily || (ctx.script && ctx.script.name && ctx.script.name.indexOf("小组件") !== -1);
+  var manual = !ctx.cron && !isWidget;
+  log("开始", "版本=" + VERSION + " 脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " widget=" + isWidget + " cron=" + (ctx.cron || "-"));
   log("配置", "platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
     " locale=" + CONFIG.locale + " mobileCountry=" + CONFIG.mobileCountry +
     " linkMode=" + CONFIG.linkMode + " notifyOnlyNew=" + CONFIG.notifyOnlyNew +
@@ -373,7 +374,7 @@ export default async function (ctx) {
   var errors = [];
 
   if (!CONFIG.platforms.length) {
-    notify("Epic 免费游戏", "三端开关都关了", "在模块参数里至少打开 PC / 移动端中的一个");
+    if (!isWidget) notify("Epic 免费游戏", "三端开关都关了", "在模块参数里至少打开 PC / 移动端中的一个");
     return widgetResult("Epic 免费游戏", ["开关都关了，在模块参数里至少打开 PC / 移动端中的一个"], null);
   }
 
@@ -425,7 +426,7 @@ export default async function (ctx) {
   });
 
   if (!games.length) {
-    notify("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
+    if (!isWidget) notify("Epic 免费游戏", "没找到可领取的", errors.join("\n") || "本期列表为空");
     return widgetResult("Epic 免费游戏", ["没找到可领取的"].concat(errors), null);
   }
 
@@ -433,8 +434,8 @@ export default async function (ctx) {
   var fingerprint = [CONFIG.platforms.join(","), CONFIG.country, CONFIG.linkMode, CONFIG.showUpcoming].join("|") + "#" + games.map(function (g) { return g.namespace + ":" + g.offerId; }).sort().join("|");
 
   // 定时运行只在本期名单变化时通知，手动运行每次都通知
-  if (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint) {
-    log("跳过", "本期名单未变化（notifyOnlyNew 开、定时运行），不发通知");
+  if (isWidget || (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint)) {
+    log("跳过", isWidget ? "小组件运行不通知" : "本期名单未变化（notifyOnlyNew 开、定时运行），不发通知");
     log("链接", url);
     return await gamesWidget(games, url, upcoming);
   }
