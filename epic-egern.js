@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v23";
+const VERSION = "v24";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -184,7 +184,6 @@ function pcFreeGames(upcoming) {
     var elements =
       (((data || {}).data || {}).Catalog || {}).searchStore?.elements || [];
     var now = Date.now();
-    if (isWidget && (ctx.env || {}).WIDGET === "false") { log("跳过", "小组件显示开关关"); return widgetResult("Epic 免费游戏 " + VERSION, ["小组件已关闭，在模块参数里打开「小组件显示」"], null); }
   var games = [];
     elements.forEach(function (el) {
       var groups = (el.promotions && (upcoming ? el.promotions.upcomingPromotionalOffers : el.promotions.promotionalOffers)) || [];
@@ -230,7 +229,6 @@ function mobileFreeGames(platform) {
     "?count=10&start=0&country=" + encodeURIComponent(CONFIG.mobileCountry) +
     "&locale=en-US&store=EGS&platform=" + platform;
   return getJSON(url).then(function (data) {
-    if (isWidget && (ctx.env || {}).WIDGET === "false") { log("跳过", "小组件显示开关关"); return widgetResult("Epic 免费游戏 " + VERSION, ["小组件已关闭，在模块参数里打开「小组件显示」"], null); }
   var games = [];
     var seen = {};
     (function visit(value) {
