@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v26";
+const VERSION = "v27";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -184,6 +184,7 @@ function pcFreeGames(upcoming) {
     var elements =
       (((data || {}).data || {}).Catalog || {}).searchStore?.elements || [];
     var now = Date.now();
+  if (ctx.widgetFamily) { try { var cached = JSON.parse(ctx.storage.get("epic_widget_cache") || "[]"); if (cached.length) { log("小组件缓存", cached.length + " 款"); return await gamesWidget(cached, purchaseUrl(cached), []); } } catch(e) {} }
   var games = [];
     elements.forEach(function (el) {
       var groups = (el.promotions && (upcoming ? el.promotions.upcomingPromotionalOffers : el.promotions.promotionalOffers)) || [];
@@ -437,6 +438,7 @@ export default async function (ctx) {
     return widgetResult("Epic 免费游戏", ["没找到可领取的"].concat(errors), null);
   }
 
+  try { ctx.storage.set("epic_widget_cache", JSON.stringify(games.slice(0,3))); } catch(e) {}
   var url = purchaseUrl(games);
   var fingerprint = [CONFIG.platforms.join(","), CONFIG.country, CONFIG.linkMode, CONFIG.showUpcoming].join("|") + "#" + games.map(function (g) { return g.namespace + ":" + g.offerId; }).sort().join("|");
 
