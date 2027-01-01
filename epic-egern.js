@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v27";
+const VERSION = "v28";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -184,7 +184,6 @@ function pcFreeGames(upcoming) {
     var elements =
       (((data || {}).data || {}).Catalog || {}).searchStore?.elements || [];
     var now = Date.now();
-  if (ctx.widgetFamily) { try { var cached = JSON.parse(ctx.storage.get("epic_widget_cache") || "[]"); if (cached.length) { log("小组件缓存", cached.length + " 款"); return await gamesWidget(cached, purchaseUrl(cached), []); } } catch(e) {} }
   var games = [];
     elements.forEach(function (el) {
       var groups = (el.promotions && (upcoming ? el.promotions.upcomingPromotionalOffers : el.promotions.promotionalOffers)) || [];
@@ -376,6 +375,7 @@ export default async function (ctx) {
     " linkMode=" + CONFIG.linkMode + " notifyOnlyNew=" + CONFIG.notifyOnlyNew +
     " showUpcoming=" + CONFIG.showUpcoming);
   log("env", JSON.stringify(ctx.env || {}));
+  if (ctx.widgetFamily) { try { var cached = JSON.parse(ctx.storage.get("epic_widget_cache") || "[]"); if (cached.length) { log("小组件缓存", cached.length + " 款"); return await gamesWidget(cached, purchaseUrl(cached), []); } } catch(e) {} }
   if (isWidget && (ctx.env || {}).WIDGET === "false") { log("跳过", "小组件显示开关关"); return widgetResult("Epic 免费游戏 " + VERSION, ["小组件已关闭，在模块参数里打开「小组件显示」"], null); }
   var games = [];
   var upcoming = [];
