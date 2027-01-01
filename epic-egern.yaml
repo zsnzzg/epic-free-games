@@ -1,5 +1,5 @@
-name: "Epic免费游戏领取 v21"
-description: "v21：PC+iOS+安卓免费游戏，带图通知一键领取，含小组件与分步日志"
+name: "Epic免费游戏领取 v22"
+description: "v22：PC+iOS+安卓免费游戏，带图通知一键领取，含小组件与分步日志"
 author: "𝕏郑在镐 · https://x.com/zzgsi"
 homepage: "https://t.me/zzg_tg"
 icon: "gift.fill"
@@ -42,6 +42,11 @@ env_schema:
     description: "定时运行时名单没变就不打扰"
     default_value: "true"
     options: ["true", "false"]
+  WIDGET:
+    name: "小组件显示"
+    description: "关掉后小组件只显示已关闭，不查游戏"
+    default_value: "true"
+    options: ["true", "false"]
   SHOW_UPCOMING:
     name: "附带下周预告"
     description: "通知里附带下周免费预告"
@@ -52,11 +57,11 @@ scriptings:
   - schedule:
       name: "Epic免费游戏定时"
       cron: "{{{CRON_TIME}}}"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=21"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=22"
       timeout: 60
   - generic:
       name: "Epic免费游戏小组件"
-      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=21"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/epic-egern.js?v=22"
       timeout: 60
 
 widgets:
