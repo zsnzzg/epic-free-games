@@ -4,6 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
+const VERSION = "v4";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -219,6 +220,66 @@ function fmtEnd(end) {
   return "（截止 " + (d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "）";
 }
 
+function toBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+async function fetchImageDataURI(url) {
+  if (!url) return null;
+  try {
+    const resp = await CTX.http.get(url, { timeout: 20000 });
+    if (!resp || resp.status < 200 || resp.status >= 300) throw new Error("HTTP " + (resp && resp.status));
+    const buffer = await resp.arrayBuffer();
+    log("小组件图", Math.round(buffer.byteLength / 1024) + "KB " + url);
+    if (buffer.byteLength > 900 * 1024) { log("小组件图", "图太大，跳过内嵌"); return null; }
+    const mime = /\.png(\?|$)/i.test(url) ? "image/png" : "image/jpeg";
+    return "data:" + mime + ";base64," + toBase64(buffer);
+  } catch (e) {
+    log("小组件图失败", e.message + " " + url);
+    return null;
+  }
+}
+
+async function gamesWidget(games, url, upcoming) {
+  const children = [
+    { type: "text", text: "Epic 本周免费游戏", font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF", maxLines: 1 },
+  ];
+  for (const g of games.slice(0, 3)) {
+    const img = await fetchImageDataURI(g.image);
+    const row = {
+      type: "stack", direction: "row", alignItems: "center", gap: 8,
+      url: purchaseUrl([g]),
+      children: [],
+    };
+    if (img) row.children.push({ type: "image", src: img, width: 72, height: 40, resizeMode: "cover", borderRadius: 6 });
+    row.children.push({
+      type: "stack", direction: "column", alignItems: "start", gap: 2,
+      children: [
+        { type: "text", text: g.title, font: { size: "subheadline", weight: "semibold" }, textColor: "#FFFFFF", maxLines: 1 },
+        { type: "text", text: "[" + g.platform + "]" + fmtEnd(g.end) + " · 点图领取", font: { size: "caption1" }, textColor: "#7EE787", maxLines: 1 },
+      ],
+    });
+    children.push(row);
+  }
+  if (upcoming && upcoming.length) {
+    children.push({ type: "text", text: "下周预告：" + upcoming.map(function (g) { return g.title; }).join("、"),
+      font: { size: "caption1" }, textColor: "#FFFFFFAA", maxLines: 2 });
+  }
+  const result = {
+    type: "widget", children: children, gap: 8, padding: 14,
+    backgroundColor: "#1A1A2E",
+    refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
+  };
+  if (url) result.url = url;
+  return result;
+}
+
 function widgetResult(title, lines, url) {
   const children = [
     { type: "text", text: title, font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF", maxLines: 2 },
@@ -226,13 +287,8 @@ function widgetResult(title, lines, url) {
   (lines || []).forEach(function (line) {
     children.push({ type: "text", text: line, font: { size: "subheadline" }, textColor: "#FFFFFFCC", maxLines: 2 });
   });
-  children.push({ type: "spacer" });
-  children.push({ type: "text", text: "点小组件一键领取", font: { size: "caption1", weight: "semibold" }, textColor: "#7EE787" });
   const result = {
-    type: "widget",
-    children: children,
-    gap: 6,
-    padding: 16,
+    type: "widget", children: children, gap: 6, padding: 16,
     backgroundColor: "#1A1A2E",
     refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
   };
@@ -318,7 +374,7 @@ export default async function (ctx) {
   if (!manual && CONFIG.notifyOnlyNew && ctx.storage.get(STORE_KEY) === fingerprint) {
     log("跳过", "本期名单未变化（notifyOnlyNew 开、定时运行），不发通知");
     log("链接", url);
-    return widgetResult("Epic 本周免费游戏", games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); }), url);
+    return await gamesWidget(games, url, upcoming);
   }
   ctx.storage.set(STORE_KEY, fingerprint);
 
@@ -354,10 +410,5 @@ export default async function (ctx) {
   }
   log("链接", url);
   log("完成", "通知已发，小组件已返回");
-  return widgetResult(
-    "Epic 本周免费游戏",
-    games.map(function (g) { return "[" + g.platform + "] " + g.title + fmtEnd(g.end); })
-      .concat(upcoming.length ? ["下周预告：" + upcoming.map(function (g) { return g.title; }).join("、")] : []),
-    url
-  );
+  return await gamesWidget(games, url, upcoming);
 }
