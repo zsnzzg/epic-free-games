@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v7";
+const VERSION = "v8";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -330,7 +330,7 @@ function widgetResult(title, lines, url) {
 export default async function (ctx) {
   CTX = ctx;
   CONFIG = loadConfig(ctx.env || {});
-  var manual = !ctx.cron || (ctx.script && ctx.script.name && ctx.script.name.indexOf("手动") !== -1);
+  var manual = !ctx.cron || (ctx.script && ctx.script.name && (ctx.script.name.indexOf("手动") !== -1 || ctx.script.name.indexOf("小组件") !== -1));
   log("开始", "版本=" + VERSION + " 脚本=" + ((ctx.script && ctx.script.name) || "?") + " manual=" + manual + " cron=" + (ctx.cron || "-"));
   log("配置", "platforms=" + CONFIG.platforms.join(",") + " country=" + CONFIG.country +
     " locale=" + CONFIG.locale + " mobileCountry=" + CONFIG.mobileCountry +
