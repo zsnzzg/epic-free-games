@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v20";
+const VERSION = "v21";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -310,7 +310,11 @@ async function fetchImageDataURI(url) {
 
 async function gamesWidget(games, url, upcoming) {
   const children = [
-    { type: "text", text: "Epic 本周免费游戏", font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF", maxLines: 1 },
+    { type: "stack", direction: "row", alignItems: "center", gap: 6, children: [
+      { type: "text", text: "Epic 本周免费游戏", font: { size: "headline", weight: "bold" }, textColor: "#FFFFFF", maxLines: 1 },
+      { type: "spacer" },
+      { type: "text", text: VERSION, font: { size: "caption2" }, textColor: "#FFFFFF99" },
+    ]},
   ];
   for (const g of games.slice(0, 3)) {
     const img = await fetchImageDataURI(g.image);
