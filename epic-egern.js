@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v6";
+const VERSION = "v7";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -26,8 +26,9 @@ function loadConfig(env) {
     showUpcoming: envBool(env, "SHOW_UPCOMING", false),
     platforms: [
       envBool(env, "PC", true) ? "pc" : null,
-      envBool(env, "IOS", true) ? "ios" : null,
-      envBool(env, "ANDROID", true) ? "android" : null,
+      // iOS+安卓合并为移动端一个开关；兼容旧版 IOS/ANDROID 参数
+      envBool(env, "MOBILE", envBool(env, "IOS", true) || envBool(env, "ANDROID", true)) ? "ios" : null,
+      envBool(env, "MOBILE", envBool(env, "IOS", true) || envBool(env, "ANDROID", true)) ? "android" : null,
     ].filter(Boolean),
   };
 }
@@ -341,8 +342,8 @@ export default async function (ctx) {
   var errors = [];
 
   if (!CONFIG.platforms.length) {
-    notify("Epic 免费游戏", "三端开关都关了", "在模块参数里至少打开 PC / iOS / 安卓中的一个");
-    return widgetResult("Epic 免费游戏", ["三端开关都关了，在模块参数里至少打开一个"], null);
+    notify("Epic 免费游戏", "三端开关都关了", "在模块参数里至少打开 PC / 移动端中的一个");
+    return widgetResult("Epic 免费游戏", ["开关都关了，在模块参数里至少打开 PC / 移动端中的一个"], null);
   }
 
   var jobs = [];
