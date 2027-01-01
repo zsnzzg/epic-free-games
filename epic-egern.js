@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v10";
+const VERSION = "v11";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
