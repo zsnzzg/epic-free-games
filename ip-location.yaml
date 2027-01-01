@@ -1,0 +1,35 @@
+name: "IP属地查询 v1"
+description: "v1：iPhone UA 访问小红书/网易云主页，提取 IP 属地，带通知与小组件"
+author: "𝕏郑在镐 · https://x.com/zzgsi"
+homepage: "https://t.me/zzg_tg"
+icon: "mappin.and.ellipse"
+
+env_schema:
+  XHS:
+    name: "小红书"
+    description: "查小红书主页 IP 属地"
+    default_value: "true"
+    options: ["true", "false"]
+  XHS_URL:
+    name: "小红书链接"
+    description: "小红书主页或分享链接"
+    default_value: "https://xhslink.com/o/4R5ccKljW7Q"
+  NCM:
+    name: "网易云"
+    description: "查网易云主页 IP 属地"
+    default_value: "true"
+    options: ["true", "false"]
+  NCM_URL:
+    name: "网易云链接"
+    description: "网易云用户主页链接"
+    default_value: "https://y.music.163.com/m/user?id=502308835"
+
+scriptings:
+  - generic:
+      name: "IP属地小组件"
+      script_url: "https://raw.githubusercontent.com/zsnzzg/epic-free-games/main/ip-location.js?v=1"
+      timeout: 60
+
+widgets:
+  - name: "IP属地"
+    script_name: "IP属地小组件"
