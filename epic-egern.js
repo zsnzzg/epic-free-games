@@ -4,7 +4,7 @@
 // 多款重复 &offers=1-...-... 拼一个链接。
 
 // ===== 配置：模块 env_schema 参数，ctx.env 读取，未设置用默认值 =====
-const VERSION = "v16";
+const VERSION = "v17";
 let CTX = null;
 let CONFIG = null;
 function envBool(env, key, fallback) {
@@ -315,11 +315,13 @@ async function gamesWidget(games, url, upcoming) {
   for (const g of games.slice(0, 3)) {
     const img = await fetchImageDataURI(g.image);
     const row = {
-      type: "stack", direction: "row", alignItems: "center", gap: 8,
+      type: "stack", direction: "row", alignItems: "center", gap: 10,
+      padding: [8, 10, 8, 10], borderRadius: 16, backgroundColor: "#FFFFFF2E",
+      borderWidth: 1, borderColor: "#FFFFFF59", shadowColor: "#00000040", shadowRadius: 8, shadowOffset: { x: 0, y: 4 },
       url: purchaseUrl([g]),
       children: [],
     };
-    if (img) row.children.push({ type: "image", src: img, width: 72, height: 40, resizeMode: "cover", borderRadius: 6 });
+    if (img) row.children.push({ type: "image", src: img, width: 72, height: 40, resizeMode: "cover", borderRadius: 10 });
     row.children.push({
       type: "stack", direction: "column", alignItems: "start", gap: 2,
       children: [
@@ -335,7 +337,7 @@ async function gamesWidget(games, url, upcoming) {
   }
   const result = {
     type: "widget", children: children, gap: 8, padding: 14,
-    backgroundColor: "#1A1A2E",
+    backgroundGradient: { type: "linear", colors: ["#3A3A5E", "#1A1A2E", "#0F3460"], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } },
     refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
   };
   if (url) result.url = url;
@@ -351,7 +353,7 @@ function widgetResult(title, lines, url) {
   });
   const result = {
     type: "widget", children: children, gap: 6, padding: 16,
-    backgroundColor: "#1A1A2E",
+    backgroundGradient: { type: "linear", colors: ["#3A3A5E", "#1A1A2E", "#0F3460"], startPoint: { x: 0, y: 0 }, endPoint: { x: 1, y: 1 } },
     refreshAfter: new Date(Date.now() + 6 * 3600 * 1000).toISOString(),
   };
   if (url) result.url = url;
